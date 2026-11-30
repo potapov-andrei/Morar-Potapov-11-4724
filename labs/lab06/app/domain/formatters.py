@@ -2,6 +2,7 @@ from app.support.errors import DomainError
 from app.support.types import format_result
 from abc import ABC, abstractmethod
 import json
+from app.domain.audit import AuditEvent
 from app.support.types import event_dict
 
 
@@ -45,7 +46,24 @@ class PrefixedAuditFormatter(AuditFormatter):
 
 class RedactedAuditFormatter(AuditFormatter):
     def __init__(self, formatter, keys):
-        raise NotImplementedError("ЛР6: реализуйте RedactedAuditFormatter.__init__ по TASK.md")
+        if not isinstance(formatter, AuditFormatter) or isinstance(
+            keys, (str, bytes, bytearray)
+        ):
+            raise DomainError("INVALID_CONFIG")
+        try:
+            configured_keys = tuple(keys)
+        except TypeError as error:
+            raise DomainError("INVALID_CONFIG") from error
+        if any(not isinstance(key, str) for key in configured_keys):
+            raise DomainError("INVALID_CONFIG")
+        self._formatter = formatter
+        self._keys = frozenset(configured_keys)
 
     def format(self, event):
-        raise NotImplementedError("ЛР6: реализуйте RedactedAuditFormatter.format по TASK.md")
+        details = event.details
+        for key in self._keys.intersection(details):
+            details[key] = "***"
+        redacted_event = AuditEvent(
+            event.event_id, event.event_type, event.entity_id, event.timestamp, details
+        )
+        return format_result(self._formatter.format(redacted_event))

@@ -17,6 +17,14 @@ class AuditService:
     def render(self,entity_id=None,event_type=None):
         return tuple(format_result(self._formatter.format(event)) for event in self.find(entity_id,event_type))
 
+    def count_by_type(self):
+        counts = {}
+        for event in self.find():
+            event_type = event.event_type
+            counts[event_type] = counts.get(event_type, 0) + 1
+        return counts
+
+
 def make_entity(*args, **kwargs):
     return AuditEvent(*args, **kwargs)
 
