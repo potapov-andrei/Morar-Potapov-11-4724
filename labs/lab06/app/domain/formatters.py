@@ -22,18 +22,25 @@ class JsonAuditFormatter(AuditFormatter):
 
 
 class KeyValueAuditFormatter(AuditFormatter):
-    def format(self,event):
-        raise NotImplementedError("ЛР6: key-value формат")
+    def format(self, event):
+        return (
+            f"event={event.event_id};type={event.event_type};"
+            f"entity={event.entity_id}"
+        )
 
 
 class PrefixedAuditFormatter(AuditFormatter):
     """Метка применяется после форматирования; данные события неизменны."""
 
     def __init__(self, formatter, prefix):
-        raise NotImplementedError("ЛР6: реализуйте PrefixedAuditFormatter.__init__ по TASK.md")
+        if not isinstance(formatter, AuditFormatter) or not isinstance(prefix, str):
+            raise DomainError("INVALID_CONFIG")
+        self._formatter = formatter
+        self._prefix = prefix
 
     def format(self, event):
-        raise NotImplementedError("ЛР6: реализуйте PrefixedAuditFormatter.format по TASK.md")
+        text = format_result(self._formatter.format(event))
+        return self._prefix + text
 
 
 class RedactedAuditFormatter(AuditFormatter):
